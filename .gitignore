@@ -1,0 +1,61 @@
+# ------------------------
+# Python
+# ------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# ------------------------
+# Virtual Environments
+# ------------------------
+.venv/
+env/
+venv/
+
+# ------------------------
+# macOS
+# ------------------------
+.DS_Store
+
+# ------------------------
+# Jupyter / Colab
+# ------------------------
+.ipynb_checkpoints/
+
+# ------------------------
+# Hugging Face / Datasets Cache
+# ------------------------
+huggingface/
+~/.cache/huggingface/
+data/cache/
+data/raw/
+
+# ------------------------
+# Training Outputs / Checkpoints
+# ------------------------
+checkpoints/
+models/adapters/*
+!models/download_model.py
+
+# ------------------------
+# Evaluation Outputs
+# ------------------------
+reports/json/
+
+# ------------------------
+# Logs
+# ------------------------
+*.log
+
+# ------------------------
+# Editors / IDEs
+# ------------------------
+.vscode/
+.idea/
+
+# ------------------------
+# Temporary / Backup Files
+# ------------------------
+*.tmp
+*.bak
