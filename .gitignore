@@ -1,61 +1,56 @@
-# ------------------------
 # Python
-# ------------------------
 __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
 
-# ------------------------
 # Virtual Environments
-# ------------------------
 .venv/
 env/
 venv/
 
-# ------------------------
 # macOS
-# ------------------------
 .DS_Store
 
-# ------------------------
-# Jupyter / Colab
-# ------------------------
+# Jupyter
 .ipynb_checkpoints/
 
-# ------------------------
-# Hugging Face / Datasets Cache
-# ------------------------
+# HuggingFace / Data
 huggingface/
-~/.cache/huggingface/
 data/cache/
 data/raw/
 
-# ------------------------
-# Training Outputs / Checkpoints
-# ------------------------
+# Training Outputs
 checkpoints/
 models/adapters/*
-!models/download_model.py
+!models/adapters/*/adapter_config.json
 
-# ------------------------
 # Evaluation Outputs
-# ------------------------
 reports/json/
 
-# ------------------------
+# Env / Secrets
+*.env
+!.env.example
+
+# Dev Tools
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
 # Logs
-# ------------------------
 *.log
 
-# ------------------------
-# Editors / IDEs
-# ------------------------
+# Editors
 .vscode/
 .idea/
 
-# ------------------------
-# Temporary / Backup Files
-# ------------------------
+# Temp
 *.tmp
 *.bak
