@@ -2,5 +2,9 @@
   "fine_tune_type": "lora",
   "lora_rank": 16,
   "lora_alpha": 32,
-  "lora_dropout": 0.05
+  "lora_dropout": 0.05,
+  "iters": 1500,
+  "batch_size": 1,
+  "grad_accum_steps": 4,
+  "learning_rate": 1e-5
 }
