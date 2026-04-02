@@ -1,200 +1,138 @@
+# Customer Support LLM - LoRA Fine-Tuning on MLX
 
-# Fine-Tuning a Customer Support LLM using LoRA on MLX
-
-This repository demonstrates fine-tuning a small instruction-tuned language model on a customer support dataset using LoRA adapters and Apple’s MLX framework.  
-The project includes data preprocessing, training, inference, evaluation, and reporting - all tailored for modular extensibility.
-
----
+Fine-tune [Llama-3.2-3B-Instruct](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct)
+for customer support using LoRA adapters on Apple Silicon via [MLX](https://github.com/ml-explore/mlx).
+Includes data pipeline, training, inference, evaluation (ROUGE-L, BERTScore, placeholder integrity),
+a FastAPI server, and a published adapter on HuggingFace.
 
 ## Directory Structure
 
 ```
-
-├── .venv/                    # Virtual environment
-│
 ├── configs/
-│   └── lora.json             # Training configuration for LoRA fine-tuning
-│
+│   └── lora.json                # LoRA hyperparameters
 ├── data/
-│   ├── raw/                  # Original dataset (unprocessed)
-│   ├── processed/            # Processed data for inference & evaluation
-│   └── processed\_mlx/       # MLX-compatible train/val split files
-│
+│   ├── raw/                     # Downloaded dataset (gitignored)
+│   ├── processed/               # Train/valid/test JSONL splits
+│   └── processed_mlx/           # MLX-format splits
 ├── models/
-│   └── adapters/             # LoRA adapter weight outputs (generated after training)
-│   
-│
+│   └── adapters/                # LoRA adapter outputs (gitignored except config)
 ├── reports/
-│   ├── json/                 # Inference outputs & metric dumps (JSONL)
-│   └── eval\_2025-09-16.md   # Evaluation summary 
-│
-├── scripts/
-│   ├── download\_data.py     # Downloads dataset and saves as JSONL
-│   ├── preprocess.py         # Converts dataset into placeholder-based prompts
-│   ├── postprocess.py        # Used in infer.py for output cleanup & constraints
-│   ├── placeholders.py       # Placeholder schema + intent-category mapping logic
-│   ├── train\_lora.py        # Trains adapter using MLX + LoRA setup
-│   ├── infer.py              # Inference script (includes postprocessing logic)
-│   ├── evaluate.py           # Evaluates predictions with multiple metrics
-│   ├── eval\_ph\_breakdown.py  # Placeholder precision/recall analysis per intent
-│   ├── eval\_qual.py          # Qualitative inspection of predictions
-│   └── eval\_report.py        # Generates Markdown report from metrics & breakdowns
-│
-├── .gitignore                # Git ignore rules
-├── README.md                 # Project documentation and usage guide
-└── requirements.txt          # Project dependencies
-
+│   ├── json/                    # Metrics JSON + predictions (gitignored)
+│   └── eval_*.md                # Evaluation reports
+├── src/
+│   └── customer_support_llm/
+│       ├── api/                 # FastAPI server (OpenAI-compatible)
+│       ├── data/                # Download + preprocessing
+│       ├── evaluation/          # Metrics, breakdown, error analysis
+│       ├── inference/           # Batch inference + postprocessing
+│       ├── training/            # LoRA training launcher
+│       └── config.py            # Pydantic settings
+├── tests/                       # Pytest test suite
+├── pyproject.toml               # Dependencies + tool config
+├── Makefile                     # Common commands
+└── .pre-commit-config.yaml      # Linting hooks
 ```
 
----
-
-## 1. Environment Setup
+## Setup
 
 ```bash
-# Clone repository
 git clone https://github.com/batuhne/customer-support-llm.git
 cd customer-support-llm
-
-# Create virtual environment
 python3 -m venv .venv
 source .venv/bin/activate
-
-# Install dependencies
-pip install -r requirements.txt
-````
-
----
-
-## 2. Dataset
-
-We use the open dataset:
-[`bitext/Bitext-customer-support-llm-chatbot-training-dataset`](https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset)
-
-Download & prepare:
-
-```bash
-python -m scripts.download_data
-python -m scripts.preprocess
+pip install -e ".[dev]"
 ```
 
-* Output:
+Requires Python 3.10+ and Apple Silicon for MLX GPU acceleration.
 
-  * `data/processed/train.jsonl`
-  * `data/processed/val.jsonl`
-  * `data/processed/test.jsonl`
-
----
-
-## 3. Base Model
-
-This project uses Hugging Face’s **`meta-llama/Llama-3.2-3B-Instruct`** for tokenizer and chat template.
-MLX-compatible weights manually from Hugging Face:
-[mlx-community/Meta-Llama-3-8B-Instruct-4bit](https://huggingface.co/mlx-community/Meta-Llama-3-8B-Instruct-4bit)
-
-Place them in the appropriate cache directory.
-
----
-
-## 4. Training (LoRA + MLX)
-
-Dry run (debug only):
+## Quick Start
 
 ```bash
-python -m scripts.train_lora --config configs/lora.json --dry-run
+# 1. Download full dataset (26k rows, 27 intents)
+make download
+
+# 2. Preprocess into train/valid/test splits
+make preprocess
+
+# 3. Train LoRA adapter
+make train
+
+# 4. Run inference on test set
+make infer
+
+# 5. Evaluate (ROUGE-L, BERTScore, placeholder score)
+make eval
+
+# 6. Generate markdown report
+make report
+
+# 7. Error analysis
+make errors
 ```
 
-Full training:
+## API Server
 
 ```bash
-python -m scripts.train_lora --config configs/lora.json
+make serve
+# or: uvicorn customer_support_llm.api.app:app --reload
 ```
 
-* Output adapter: `models/adapters/bitext-lora/`
-
----
-
-## 5. Inference
-
-Run inference on the test set:
+OpenAI Chat Completions-compatible endpoint:
 
 ```bash
-python scripts/infer.py \
-  --adapter models/adapters/bitext-lora \
-  --test data/processed/test.jsonl \
-  --out reports/json/predictions.jsonl \
-  --max-tokens 256 --temp 0.2 --every 5 --timeout 300 --quiet
+curl -X POST http://localhost:8000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "messages": [{"role": "user", "content": "Cancel order {{Order Number}}"}],
+    "max_tokens": 256,
+    "temperature": 0.2
+  }'
 ```
 
----
+Supports `"stream": true` for SSE streaming.
 
-## 6. Evaluation
+## Dataset
 
-### (a) Standard Metrics
+[Bitext Customer Support LLM Chatbot Training Dataset](https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset)
+-- 26,872 rows across 27 intents (cancel_order, track_refund, reset_password, etc.)
 
-```bash
-python -m scripts.evaluate \
-  --pred reports/json/predictions.jsonl
-```
+## Published Adapter
 
-* Output: `reports/json/metrics_preds_<date>.json`
-
-### (b) Placeholder Breakdown (Intent-Level)
-
-```bash
-python -m scripts.eval_ph_breakdown \
-  --pred reports/json/predictions.jsonl
-```
-
-Shows per-intent precision/recall and most frequent missing/extra placeholders.
-
----
-
-## 7. Evaluation Report
-
-Generate Markdown summary:
-
-```bash
-python -m scripts.eval_report \
-  --pred reports/json/predictions.jsonl \
-  --metrics reports/json/metrics_preds_<date>.json \
-  --out reports/eval_<date>.md
-```
-
----
-
-## 8. Example Results
-
-| Metric            | Value  |
-| ----------------- | ------ |
-| ROUGE-L           | 0.4499 |
-| SacreBLEU         | 38.77  |
-| Placeholder Score | 0.8700 |
-| Placeholder F1    | 0.956  |
-
----
-
-## 9. Pretrained LoRA Adapter on Hugging Face
-
-The final trained adapter (step-800) is published on Hugging Face:
 [batuhne/customer-support-llm](https://huggingface.co/batuhne/customer-support-llm)
 
----
+```bash
+python -m mlx_lm.generate \
+  --model meta-llama/Llama-3.2-3B-Instruct \
+  --adapter-path batuhne/customer-support-llm \
+  --prompt "Cancel order {{Order Number}}" \
+  --max-tokens 128 --temp 0.2
+```
 
-## Notes
+## Evaluation Metrics
 
-* The `scripts/` folder is **not a Python package** (no `__init__.py` inside).
-  Each script is designed to be executed as a standalone module using `python -m scripts.xxx`.
+| Metric | Value |
+|---|---|
+| ROUGE-L | 0.4499 |
+| SacreBLEU | 38.77 |
+| Placeholder Score | 0.87 |
+| Placeholder F1 | 0.956 |
 
-* `postprocess.py` is imported inside `infer.py` to apply simple output normalization.
+Evaluation on initial 200-sample subset (2 intents). Full evaluation across all 27 intents pending retraining.
 
-* `train_lora.py` is tailored for **Apple Silicon (MLX)**, optimized for efficient adapter training.
+## Development
 
-* Adapter-based inference ensures faster iteration for intent-specific formatting.
+```bash
+make lint      # ruff check
+make format    # ruff format
+make test      # pytest
+make cov       # pytest with coverage
+```
 
----
+## Configuration
+
+Copy `.env.example` to `.env` and adjust as needed. All settings can be overridden
+via environment variables (see `src/customer_support_llm/config.py`).
 
 ## License
 
-MIT License — 2025
-
-
+MIT
