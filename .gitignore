@@ -24,6 +24,8 @@ venv/
 huggingface/
 data/cache/
 data/raw/
+data/processed/
+data/processed_mlx/
 
 # Training Outputs
 checkpoints/
@@ -54,4 +56,5 @@ htmlcov/
 # Temp
 *.tmp
 *.bak
+
 .claude/
