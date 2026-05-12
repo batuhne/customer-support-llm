@@ -6,7 +6,7 @@ class TestSettings:
         assert settings.model_id == "meta-llama/Llama-3.2-3B-Instruct"
         assert settings.lora_rank == 16
         assert settings.lora_alpha == 32
-        assert settings.temperature == 0.2
+        assert settings.temperature == 0.0
 
     def test_system_prompt_has_date(self):
         assert "Today Date:" in settings.system_prompt

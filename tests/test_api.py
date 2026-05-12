@@ -20,7 +20,7 @@ class TestSchemas:
     def test_chat_request_defaults(self):
         req = ChatRequest(messages=[ChatMessage(role="user", content="hi")])
         assert req.max_tokens == 256
-        assert req.temperature == 0.2
+        assert req.temperature == 0.0
         assert req.stream is False
         assert req.intent is None
 

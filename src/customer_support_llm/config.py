@@ -38,7 +38,7 @@ class Settings(BaseSettings):
 
     # Inference
     max_tokens: int = 256
-    temperature: float = 0.2
+    temperature: float = 0.0
 
     # System prompt
     system_prompt: str = Field(default="")
