@@ -164,28 +164,61 @@ def strip_unexpected_placeholders(text: str, allowed: set[str]) -> str:
     return _dedupe_spaces("\n".join(ln for ln in lines if ln.strip()))
 
 
+FOOTER_FRAGMENTS: dict[str, str] = {
+    "{{Order Number}}": "order {{Order Number}}",
+    "{{Tracking Number}}": "tracking number {{Tracking Number}}",
+    "{{Invoice Number}}": "invoice {{Invoice Number}}",
+    "{{Login Page URL}}": "the {{Login Page URL}}",
+    "{{Website URL}}": "{{Website URL}}",
+    "{{Customer Support Phone Number}}": "{{Customer Support Phone Number}}",
+    "{{Customer Support Hours}}": "{{Customer Support Hours}}",
+    "{{Online Order Interaction}}": "{{Online Order Interaction}}",
+    "{{Online Company Portal Info}}": "your {{Online Company Portal Info}}",
+    "{{Account Type}}": "{{Account Type}}",
+    "{{Account Category}}": "{{Account Category}}",
+    "{{Refund Amount}}": "{{Refund Amount}}",
+    "{{Currency Symbol}}": "{{Currency Symbol}}",
+    "{{Date Range}}": "{{Date Range}}",
+    "{{Order Status}}": "{{Order Status}}",
+    "{{Profile}}": "{{Profile}}",
+    "{{Settings}}": "{{Settings}}",
+}
+
+
+def _join_natural(parts: list[str]) -> str:
+    if len(parts) == 1:
+        return parts[0]
+    if len(parts) == 2:
+        return f"{parts[0]} or {parts[1]}"
+    return ", ".join(parts[:-1]) + ", or " + parts[-1]
+
+
 def _append_missing_footer(text: str, missing: set[str]) -> str:
     if not missing:
         return text
-    parts = []
-    if "{{Online Company Portal Info}}" in missing or "{{Online Order Interaction}}" in missing:
-        parts.append("your {{Online Company Portal Info}} → {{Online Order Interaction}}")
-    if "{{Customer Support Hours}}" in missing or "{{Customer Support Phone Number}}" in missing:
+
+    remaining = set(missing)
+    parts: list[str] = []
+
+    # Order Number reads better up front when present.
+    if "{{Order Number}}" in remaining:
+        parts.append(FOOTER_FRAGMENTS["{{Order Number}}"])
+        remaining.discard("{{Order Number}}")
+
+    # Combine hours+phone into one natural phrase when both are missing.
+    if (
+        "{{Customer Support Phone Number}}" in remaining
+        and "{{Customer Support Hours}}" in remaining
+    ):
         parts.append("{{Customer Support Hours}} at {{Customer Support Phone Number}}")
-    if "{{Website URL}}" in missing:
-        parts.append("{{Website URL}}")
-    if "{{Order Number}}" in missing:
-        parts.insert(0, "order {{Order Number}}")
-    if not parts:
-        return text
-    footer = (
-        "\nIf you need help, you can use "
-        + ", ".join(parts[:-1])
-        + ("" if len(parts) == 1 else ", or ")
-        + parts[-1]
-        + "."
-    )
-    return (text or "").rstrip() + footer
+        remaining.discard("{{Customer Support Phone Number}}")
+        remaining.discard("{{Customer Support Hours}}")
+
+    for ph in sorted(remaining):
+        parts.append(FOOTER_FRAGMENTS.get(ph, ph))
+
+    footer = "\nIf you need help, you can use " + _join_natural(parts) + "."
+    return text.rstrip() + footer
 
 
 def constrain_by_intent(pred: str, user: str, intent: str | None) -> str:
@@ -194,14 +227,15 @@ def constrain_by_intent(pred: str, user: str, intent: str | None) -> str:
 
     norm = (intent or "").strip().lower()
     expected = INTENT_PLACEHOLDERS.get(norm)
-
     if expected is None:
         return pred
 
     txt = strip_unexpected_placeholders(pred, expected)
 
-    if norm == "cancel_order":
-        missing = expected - extract_placeholders(txt)
-        return _append_missing_footer(txt, missing)
-
-    return txt
+    core = INTENT_CORE_PLACEHOLDERS.get(norm, set())
+    if not core:
+        return txt
+    missing = core - extract_placeholders(txt)
+    if not missing:
+        return txt
+    return _append_missing_footer(txt, missing)

@@ -150,3 +150,24 @@ class TestConstrainByIntent:
         unknown_result = constrain_by_intent(pred, "q", "totally_unknown_intent")
         assert "{{Random Thing}}" not in empty_set_result
         assert "{{Random Thing}}" in unknown_result
+
+    def test_recover_password_injects_login_page_url(self):
+        pred = "Sure, I can help you reset your password."
+        result = constrain_by_intent(pred, "reset password", "recover_password")
+        assert "{{Login Page URL}}" in result
+
+    def test_change_order_injects_missing_order_number(self):
+        pred = "Got it, I will change that for you."
+        result = constrain_by_intent(pred, "change order", "change_order")
+        assert "{{Order Number}}" in result
+
+    def test_no_footer_when_all_core_placeholders_present(self):
+        pred = "Cancelling {{Order Number}}. Reach {{Customer Support Hours}} at {{Customer Support Phone Number}}, visit {{Website URL}} via your {{Online Company Portal Info}} and {{Online Order Interaction}}."
+        result = constrain_by_intent(pred, "cancel", "cancel_order")
+        assert "If you need help, you can use" not in result
+
+    def test_switch_account_injects_multiple_core_placeholders(self):
+        pred = "I can switch that for you."
+        result = constrain_by_intent(pred, "switch", "switch_account")
+        for ph in ["{{Account Type}}", "{{Settings}}", "{{Profile}}"]:
+            assert ph in result
