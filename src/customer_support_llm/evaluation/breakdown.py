@@ -62,19 +62,22 @@ def run_breakdown(pred_path: str) -> str:
         miss.update(g - p)
         extra.update(p - g)
 
-    buf = StringIO()
-    buf.write("\n# Placeholder Precision/Recall by (intent, category)\n")
-    for k, c in per.items():
-        tp, fp, fn = c["tp"], c["fp"], c["fn"]
+    def _aggregate(tp: int, fp: int, fn: int, n: int) -> tuple[float, float, float]:
+        if n > 0 and tp == 0 and fp == 0 and fn == 0:
+            # Every row had empty gold and empty pred. That's perfect, not zero.
+            return 1.0, 1.0, 1.0
         prec = tp / (tp + fp) if (tp + fp) else 0.0
         rec = tp / (tp + fn) if (tp + fn) else 0.0
         f1 = 2 * prec * rec / (prec + rec) if (prec + rec) else 0.0
+        return prec, rec, f1
+
+    buf = StringIO()
+    buf.write("\n# Placeholder Precision/Recall by (intent, category)\n")
+    for k, c in per.items():
+        prec, rec, f1 = _aggregate(c["tp"], c["fp"], c["fn"], c["n"])
         buf.write(f"{k}: P={prec:.3f} R={rec:.3f} F1={f1:.3f} (n={c['n']})\n")
 
-    tp, fp, fn = total["tp"], total["fp"], total["fn"]
-    prec = tp / (tp + fp) if (tp + fp) else 0.0
-    rec = tp / (tp + fn) if (tp + fn) else 0.0
-    f1 = 2 * prec * rec / (prec + rec) if (prec + rec) else 0.0
+    prec, rec, f1 = _aggregate(total["tp"], total["fp"], total["fn"], total["n"])
     buf.write(f"\nOVERALL: P={prec:.3f} R={rec:.3f} F1={f1:.3f} (n={total['n']})\n")
 
     buf.write("\nTOP MISSING placeholders:\n")

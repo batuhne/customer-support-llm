@@ -52,3 +52,24 @@ class TestRunBreakdown:
         output = run_breakdown(sample_predictions_path)
         assert "OVERALL" in output
         assert "Precision/Recall" in output
+
+    def test_empty_bucket_reports_perfect(self, tmp_path):
+        """An intent where every row has empty gold and empty pred should aggregate to F1=1.0."""
+        import json
+
+        p = tmp_path / "empty_intent.jsonl"
+        with open(p, "w") as f:
+            for _ in range(3):
+                f.write(
+                    json.dumps(
+                        {
+                            "gold": "Address updated.",
+                            "prediction": "Address updated.",
+                            "intent": "change_shipping_address",
+                            "category": "SHIPPING",
+                        }
+                    )
+                    + "\n"
+                )
+        output = run_breakdown(str(p))
+        assert "F1=1.000" in output
