@@ -1,14 +1,6 @@
 fine_tune_type: lora
 num_layers: 16
 lora_parameters:
-  keys:
-    - q_proj
-    - k_proj
-    - v_proj
-    - o_proj
-    - gate_proj
-    - up_proj
-    - down_proj
   rank: 16
   alpha: 32.0
   dropout: 0.05

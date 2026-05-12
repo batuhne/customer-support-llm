@@ -11,11 +11,14 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import re
 import subprocess
 
 from customer_support_llm.config import settings
 
 log = logging.getLogger(__name__)
+
+_CHECKPOINT_RE = re.compile(r"^\d+_adapters\.safetensors$")
 
 
 def _dir_has_splits(path: str) -> bool:
@@ -24,6 +27,17 @@ def _dir_has_splits(path: str) -> bool:
         os.path.isfile(os.path.join(path, f)) and os.path.getsize(os.path.join(path, f)) > 0
         for f in required
     )
+
+
+def find_latest_checkpoint(adapter_path: str) -> str | None:
+    """Return path to the highest-numbered NNNN_adapters.safetensors, or None."""
+    if not os.path.isdir(adapter_path):
+        return None
+    files = [f for f in os.listdir(adapter_path) if _CHECKPOINT_RE.match(f)]
+    if not files:
+        return None
+    files.sort()
+    return os.path.join(adapter_path, files[-1])
 
 
 def parse_args() -> argparse.Namespace:
@@ -45,6 +59,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--mask-prompt", action="store_true", default=True)
     p.add_argument("--grad-checkpoint", action="store_true", default=True,
                    help="Trade compute for memory via gradient checkpointing")
+    p.add_argument("--no-resume", action="store_true",
+                   help="Start fresh even if there are numbered checkpoints in adapter-path")
     return p.parse_args()
 
 
@@ -80,6 +96,11 @@ def build_command(ns: argparse.Namespace) -> list[str]:
         cmd.append("--mask-prompt")
     if ns.grad_checkpoint:
         cmd.append("--grad-checkpoint")
+    if not ns.no_resume:
+        latest = find_latest_checkpoint(ns.adapter_path)
+        if latest:
+            cmd.extend(["--resume-adapter-file", latest])
+            log.info("Resuming from checkpoint: %s", latest)
     return cmd
 
 
