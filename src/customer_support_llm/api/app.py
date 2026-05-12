@@ -8,7 +8,7 @@ import logging
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
@@ -27,13 +27,8 @@ from customer_support_llm.inference.postprocess import constrain_by_intent
 
 log = logging.getLogger(__name__)
 
-_model = None
-_tokenizer = None
-_adapter_path: str | None = None
 
-
-def _load_model():
-    global _model, _tokenizer, _adapter_path
+def _load_model(app: FastAPI) -> None:
     from mlx_lm import load
 
     adapter = os.environ.get("ADAPTER_PATH", str(settings.adapter_dir))
@@ -41,19 +36,24 @@ def _load_model():
 
     if os.path.isdir(adapter):
         log.info("Loading model %s with adapter %s", model_id, adapter)
-        _model, _tokenizer = load(model_id, adapter_path=adapter)
-        _adapter_path = adapter
+        model, tokenizer = load(model_id, adapter_path=adapter)
+        app.state.adapter_path = adapter
     else:
         log.info("Loading model %s (no adapter)", model_id)
-        _model, _tokenizer = load(model_id)
-        _adapter_path = None
+        model, tokenizer = load(model_id)
+        app.state.adapter_path = None
 
+    app.state.model = model
+    app.state.tokenizer = tokenizer
     log.info("Model loaded")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await asyncio.to_thread(_load_model)
+    app.state.model = None
+    app.state.tokenizer = None
+    app.state.adapter_path = None
+    await asyncio.to_thread(_load_model, app)
     yield
 
 
@@ -64,12 +64,12 @@ app = FastAPI(
 )
 
 
-def _build_prompt(messages: list[ChatMessage]) -> str:
+def _build_prompt(tokenizer, messages: list[ChatMessage]) -> str:
     formatted = [{"role": m.role, "content": m.content} for m in messages]
     has_system = any(m.role == "system" for m in messages)
     if not has_system:
         formatted.insert(0, {"role": "system", "content": settings.system_prompt})
-    return _tokenizer.apply_chat_template(
+    return tokenizer.apply_chat_template(
         formatted,
         tokenize=False,
         add_generation_prompt=True,
@@ -77,11 +77,11 @@ def _build_prompt(messages: list[ChatMessage]) -> str:
 
 
 @app.get("/health", response_model=HealthResponse)
-async def health():
+async def health(request: Request):
     return HealthResponse(
-        status="ok" if _model is not None else "not_loaded",
+        status="ok" if request.app.state.model is not None else "not_loaded",
         model=settings.model_id,
-        adapter=_adapter_path,
+        adapter=request.app.state.adapter_path,
     )
 
 
@@ -93,23 +93,25 @@ def _last_user_message(messages: list[ChatMessage]) -> str:
 
 
 @app.post("/v1/chat/completions", response_model=ChatResponse)
-async def chat_completions(req: ChatRequest):
-    if _model is None:
+async def chat_completions(req: ChatRequest, request: Request):
+    model = request.app.state.model
+    tokenizer = request.app.state.tokenizer
+    if model is None:
         raise HTTPException(503, "Model not loaded")
 
     from mlx_lm import generate
     from mlx_lm.sample_utils import make_sampler
 
-    prompt = _build_prompt(req.messages)
+    prompt = _build_prompt(tokenizer, req.messages)
     user_text = _last_user_message(req.messages)
 
     if req.stream:
-        return _stream_response(prompt, req, user_text)
+        return _stream_response(model, tokenizer, prompt, req, user_text)
 
     text = await run_in_threadpool(
         generate,
-        _model,
-        _tokenizer,
+        model,
+        tokenizer,
         prompt=prompt,
         max_tokens=req.max_tokens,
         sampler=make_sampler(temp=req.temperature),
@@ -121,15 +123,15 @@ async def chat_completions(req: ChatRequest):
     )
 
 
-def _stream_response(prompt: str, req: ChatRequest, user_text: str) -> StreamingResponse:
+def _stream_response(model, tokenizer, prompt: str, req: ChatRequest, user_text: str) -> StreamingResponse:
     from mlx_lm import generate
     from mlx_lm.sample_utils import make_sampler
 
     async def generate_chunks():
         text = await run_in_threadpool(
             generate,
-            _model,
-            _tokenizer,
+            model,
+            tokenizer,
             prompt=prompt,
             max_tokens=req.max_tokens,
             sampler=make_sampler(temp=req.temperature),

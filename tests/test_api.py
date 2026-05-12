@@ -67,8 +67,9 @@ def mock_app(monkeypatch):
 
     from customer_support_llm.api import app as app_module
 
-    monkeypatch.setattr(app_module, "_model", MagicMock())
-    monkeypatch.setattr(app_module, "_tokenizer", fake_tokenizer)
+    app_module.app.state.model = MagicMock()
+    app_module.app.state.tokenizer = fake_tokenizer
+    app_module.app.state.adapter_path = None
     return app_module.app
 
 
