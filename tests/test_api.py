@@ -1,5 +1,12 @@
 """API schema and endpoint tests (model loading mocked)."""
 
+import sys
+import types
+from unittest.mock import MagicMock
+
+import pytest
+from fastapi.testclient import TestClient
+
 from customer_support_llm.api.schemas import (
     ChatMessage,
     ChatRequest,
@@ -15,6 +22,14 @@ class TestSchemas:
         assert req.max_tokens == 256
         assert req.temperature == 0.2
         assert req.stream is False
+        assert req.intent is None
+
+    def test_chat_request_accepts_intent(self):
+        req = ChatRequest(
+            messages=[ChatMessage(role="user", content="cancel my order")],
+            intent="cancel_order",
+        )
+        assert req.intent == "cancel_order"
 
     def test_chat_response_structure(self):
         resp = ChatResponse(
@@ -33,3 +48,45 @@ class TestSchemas:
             assert False, "Should reject temp > 2.0"
         except Exception:
             pass
+
+
+@pytest.fixture
+def mock_app(monkeypatch):
+    """Patch the model + tokenizer + mlx_lm.generate so the endpoint can run offline."""
+    fake_tokenizer = MagicMock()
+    fake_tokenizer.apply_chat_template.return_value = "<prompt>"
+
+    fake_mlx = types.ModuleType("mlx_lm")
+    fake_mlx.generate = lambda *args, **kwargs: "I'll help you with that."
+    fake_mlx.load = lambda *args, **kwargs: (MagicMock(), fake_tokenizer)
+    monkeypatch.setitem(sys.modules, "mlx_lm", fake_mlx)
+
+    from customer_support_llm.api import app as app_module
+
+    monkeypatch.setattr(app_module, "_model", MagicMock())
+    monkeypatch.setattr(app_module, "_tokenizer", fake_tokenizer)
+    return app_module.app
+
+
+class TestPostprocessingApplied:
+    def test_intent_triggers_footer_injection(self, mock_app):
+        with TestClient(mock_app) as client:
+            r = client.post(
+                "/v1/chat/completions",
+                json={
+                    "messages": [{"role": "user", "content": "reset my password"}],
+                    "intent": "recover_password",
+                },
+            )
+        assert r.status_code == 200
+        content = r.json()["choices"][0]["message"]["content"]
+        assert "{{Login Page URL}}" in content
+
+    def test_no_intent_leaves_response_alone(self, mock_app):
+        with TestClient(mock_app) as client:
+            r = client.post(
+                "/v1/chat/completions",
+                json={"messages": [{"role": "user", "content": "hello"}]},
+            )
+        assert r.status_code == 200
+        assert r.json()["choices"][0]["message"]["content"] == "I'll help you with that."

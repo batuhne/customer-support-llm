@@ -16,6 +16,7 @@ class ChatRequest(BaseModel):
     max_tokens: int = Field(default=256, ge=1, le=2048)
     temperature: float = Field(default=0.2, ge=0.0, le=2.0)
     stream: bool = False
+    intent: str | None = None
 
 
 class Choice(BaseModel):

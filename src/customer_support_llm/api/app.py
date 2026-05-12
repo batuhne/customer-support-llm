@@ -21,6 +21,7 @@ from customer_support_llm.api.schemas import (
     StreamDelta,
 )
 from customer_support_llm.config import settings
+from customer_support_llm.inference.postprocess import constrain_by_intent
 
 log = logging.getLogger(__name__)
 
@@ -82,6 +83,13 @@ async def health():
     )
 
 
+def _last_user_message(messages: list[ChatMessage]) -> str:
+    for m in reversed(messages):
+        if m.role == "user":
+            return m.content
+    return ""
+
+
 @app.post("/v1/chat/completions", response_model=ChatResponse)
 async def chat_completions(req: ChatRequest):
     if _model is None:
@@ -90,9 +98,10 @@ async def chat_completions(req: ChatRequest):
     from mlx_lm import generate
 
     prompt = _build_prompt(req.messages)
+    user_text = _last_user_message(req.messages)
 
     if req.stream:
-        return _stream_response(prompt, req)
+        return _stream_response(prompt, req, user_text)
 
     text = generate(
         _model,
@@ -101,13 +110,14 @@ async def chat_completions(req: ChatRequest):
         max_tokens=req.max_tokens,
         temp=req.temperature,
     )
+    text = constrain_by_intent(text, user_text, req.intent)
 
     return ChatResponse(
         choices=[Choice(message=ChatMessage(role="assistant", content=text))],
     )
 
 
-def _stream_response(prompt: str, req: ChatRequest) -> StreamingResponse:
+def _stream_response(prompt: str, req: ChatRequest, user_text: str) -> StreamingResponse:
     from mlx_lm import generate
 
     async def generate_chunks():
@@ -118,6 +128,7 @@ def _stream_response(prompt: str, req: ChatRequest) -> StreamingResponse:
             max_tokens=req.max_tokens,
             temp=req.temperature,
         )
+        text = constrain_by_intent(text, user_text, req.intent)
         # mlx_lm.generate returns full text; simulate streaming by chunking
         words = text.split(" ")
         for i, word in enumerate(words):
