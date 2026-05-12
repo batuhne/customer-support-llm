@@ -9,7 +9,7 @@ a FastAPI server, and a published adapter on HuggingFace.
 
 ```
 ├── configs/
-│   └── lora.json                # LoRA hyperparameters
+│   └── lora.yaml                # LoRA hyperparameters (consumed by mlx_lm)
 ├── data/
 │   ├── raw/                     # Downloaded dataset (gitignored)
 │   ├── processed/               # Train/valid/test JSONL splits
@@ -84,12 +84,14 @@ curl -X POST http://localhost:8000/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "messages": [{"role": "user", "content": "Cancel order {{Order Number}}"}],
+    "intent": "cancel_order",
     "max_tokens": 256,
-    "temperature": 0.2
+    "temperature": 0.0
   }'
 ```
 
-Supports `"stream": true` for SSE streaming.
+Pass `intent` to enable per-intent postprocessing (placeholder stripping and
+footer injection). Supports `"stream": true` for SSE streaming.
 
 ## Dataset
 
@@ -105,19 +107,23 @@ python -m mlx_lm.generate \
   --model meta-llama/Llama-3.2-3B-Instruct \
   --adapter-path batuhne/customer-support-llm \
   --prompt "Cancel order {{Order Number}}" \
-  --max-tokens 128 --temp 0.2
+  --max-tokens 128 --temp 0.0
 ```
 
 ## Evaluation Metrics
 
+Latest run (2026-05-12, stratified 297-sample test set across all 27 intents):
+
 | Metric | Value |
 |---|---|
-| ROUGE-L | 0.4499 |
-| SacreBLEU | 38.77 |
-| Placeholder Score | 0.87 |
-| Placeholder F1 | 0.956 |
+| ROUGE-L | 0.410 |
+| SacreBLEU | 28.67 |
+| BERTScore F1 | 0.915 |
+| Placeholder Score | 0.643 |
+| Placeholder F1 (overall) | 0.681 |
 
-Evaluation on initial 200-sample subset (2 intents). Full evaluation across all 27 intents pending retraining.
+See `reports/eval_2026-05-12.md` for the full breakdown (per-intent P/R/F1,
+comparison to prior runs, training config).
 
 ## Development
 
