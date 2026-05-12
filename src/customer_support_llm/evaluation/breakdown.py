@@ -22,6 +22,9 @@ def iter_jsonl(path: str):
 
 
 def prf(p_set: set[str], g_set: set[str]) -> tuple[float, float, float, int, int, int]:
+    if not p_set and not g_set:
+        # No placeholders expected, none predicted. Treat as a perfect row.
+        return 1.0, 1.0, 1.0, 0, 0, 0
     tp = len(p_set & g_set)
     fp = len(p_set - g_set)
     fn = len(g_set - p_set)

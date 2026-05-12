@@ -25,6 +25,25 @@ class TestPRF:
     def test_empty_sets(self):
         prec, rec, f1, tp, fp, fn = prf(set(), set())
         assert tp == 0
+        assert fp == 0
+        assert fn == 0
+        # No placeholders expected, none predicted = perfect row, not a failure.
+        assert prec == 1.0
+        assert rec == 1.0
+        assert f1 == 1.0
+
+    def test_empty_pred_nonempty_gold(self):
+        prec, rec, f1, tp, fp, fn = prf(set(), {"a"})
+        assert tp == 0
+        assert fn == 1
+        assert rec == 0.0
+        assert f1 == 0.0
+
+    def test_nonempty_pred_empty_gold(self):
+        prec, rec, f1, tp, fp, fn = prf({"a"}, set())
+        assert tp == 0
+        assert fp == 1
+        assert prec == 0.0
         assert f1 == 0.0
 
 
