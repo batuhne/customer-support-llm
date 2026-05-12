@@ -25,15 +25,15 @@ class Settings(BaseSettings):
     reports_dir: Path = PROJECT_ROOT / "reports"
     reports_json_dir: Path = PROJECT_ROOT / "reports" / "json"
 
-    # Training (tuned for better performance vs. original rank=8 run)
+    # Training
     lora_rank: int = 16
     lora_alpha: int = 32
     lora_dropout: float = 0.05
-    train_iters: int = 1500
+    train_iters: int = 5000
     batch_size: int = 1
-    learning_rate: float = 1e-5
+    learning_rate: float = 2e-4
     max_seq_len: int = 1024
-    grad_accum_steps: int = 4
+    grad_accum_steps: int = 8
 
     # Inference
     max_tokens: int = 256

@@ -39,7 +39,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--max-seq-length", type=int, default=settings.max_seq_len)
     p.add_argument("--adapter-path", default=str(settings.adapter_dir))
     p.add_argument("--grad-accumulation-steps", type=int, default=settings.grad_accum_steps)
-    p.add_argument("--save-every", type=int, default=200)
+    p.add_argument("--save-every", type=int, default=500)
     p.add_argument("--steps-per-eval", type=int, default=100)
     p.add_argument("--steps-per-report", type=int, default=20)
     p.add_argument("--mask-prompt", action="store_true", default=True)
