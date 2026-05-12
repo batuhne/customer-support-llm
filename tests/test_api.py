@@ -61,6 +61,10 @@ def mock_app(monkeypatch):
     fake_mlx.load = lambda *args, **kwargs: (MagicMock(), fake_tokenizer)
     monkeypatch.setitem(sys.modules, "mlx_lm", fake_mlx)
 
+    fake_sample_utils = types.ModuleType("mlx_lm.sample_utils")
+    fake_sample_utils.make_sampler = lambda **kwargs: None
+    monkeypatch.setitem(sys.modules, "mlx_lm.sample_utils", fake_sample_utils)
+
     from customer_support_llm.api import app as app_module
 
     monkeypatch.setattr(app_module, "_model", MagicMock())

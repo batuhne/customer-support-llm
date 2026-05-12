@@ -96,6 +96,7 @@ async def chat_completions(req: ChatRequest):
         raise HTTPException(503, "Model not loaded")
 
     from mlx_lm import generate
+    from mlx_lm.sample_utils import make_sampler
 
     prompt = _build_prompt(req.messages)
     user_text = _last_user_message(req.messages)
@@ -108,7 +109,7 @@ async def chat_completions(req: ChatRequest):
         _tokenizer,
         prompt=prompt,
         max_tokens=req.max_tokens,
-        temp=req.temperature,
+        sampler=make_sampler(temp=req.temperature),
     )
     text = constrain_by_intent(text, user_text, req.intent)
 
@@ -119,6 +120,7 @@ async def chat_completions(req: ChatRequest):
 
 def _stream_response(prompt: str, req: ChatRequest, user_text: str) -> StreamingResponse:
     from mlx_lm import generate
+    from mlx_lm.sample_utils import make_sampler
 
     async def generate_chunks():
         text = generate(
@@ -126,10 +128,12 @@ def _stream_response(prompt: str, req: ChatRequest, user_text: str) -> Streaming
             _tokenizer,
             prompt=prompt,
             max_tokens=req.max_tokens,
-            temp=req.temperature,
+            sampler=make_sampler(temp=req.temperature),
         )
         text = constrain_by_intent(text, user_text, req.intent)
-        # mlx_lm.generate returns full text; simulate streaming by chunking
+        # Postprocessing needs the full text to strip and inject placeholders,
+        # so real token streaming via stream_generate would bypass it. We
+        # generate fully, then chunk for SSE presentation only.
         words = text.split(" ")
         for i, word in enumerate(words):
             token = word if i == 0 else " " + word
