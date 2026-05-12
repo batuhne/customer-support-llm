@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
 from customer_support_llm.api.schemas import (
@@ -51,7 +53,7 @@ def _load_model():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    _load_model()
+    await asyncio.to_thread(_load_model)
     yield
 
 
@@ -104,7 +106,8 @@ async def chat_completions(req: ChatRequest):
     if req.stream:
         return _stream_response(prompt, req, user_text)
 
-    text = generate(
+    text = await run_in_threadpool(
+        generate,
         _model,
         _tokenizer,
         prompt=prompt,
@@ -123,7 +126,8 @@ def _stream_response(prompt: str, req: ChatRequest, user_text: str) -> Streaming
     from mlx_lm.sample_utils import make_sampler
 
     async def generate_chunks():
-        text = generate(
+        text = await run_in_threadpool(
+            generate,
             _model,
             _tokenizer,
             prompt=prompt,
