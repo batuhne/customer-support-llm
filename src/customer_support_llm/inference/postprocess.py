@@ -1,4 +1,11 @@
-"""Constrain model output placeholders based on intent."""
+"""Constrain model output placeholders based on intent.
+
+INTENT_PLACEHOLDERS (>=15% frequency in gold) is the allowed set per intent;
+anything not in it is stripped. INTENT_CORE_PLACEHOLDERS (>=35% frequency) is
+the injection set; if missing from output, it's appended via a footer.
+
+Both dicts are derived from data/raw/bitext.jsonl (26,872 rows, 27 intents).
+"""
 
 from __future__ import annotations
 
@@ -6,46 +13,128 @@ import re
 
 PH_RE = re.compile(r"\{\{[^{}]+\}\}")
 
-# per-intent expected placeholder sets (extend as needed)
 INTENT_PLACEHOLDERS: dict[str, set[str]] = {
     "cancel_order": {
+        "{{Customer Support Hours}}",
+        "{{Customer Support Phone Number}}",
         "{{Online Company Portal Info}}",
         "{{Online Order Interaction}}",
         "{{Order Number}}",
-        "{{Customer Support Phone Number}}",
-        "{{Customer Support Hours}}",
         "{{Website URL}}",
     },
     "change_order": {"{{Order Number}}"},
-    "change_shipping_address": {"{{Order Number}}"},
-    "track_order": {"{{Order Number}}"},
-    "track_refund": {"{{Order Number}}"},
-    "get_refund": {"{{Order Number}}"},
-    "check_cancellation_fee": {"{{Order Number}}"},
-    "get_invoice": {"{{Order Number}}"},
-    "check_invoice": {"{{Order Number}}"},
-    "place_order": {"{{Website URL}}"},
-    "create_account": {"{{Website URL}}"},
-    "delete_account": {"{{Website URL}}"},
-    "edit_account": {"{{Website URL}}"},
-    "recover_password": {"{{Website URL}}"},
-    "registration_problems": {"{{Website URL}}"},
-    "switch_account": {"{{Website URL}}"},
+    "change_shipping_address": set(),
+    "check_cancellation_fee": set(),
+    "check_invoice": {
+        "{{Client Last Name}}",
+        "{{Invoice Number}}",
+        "{{Salutation}}",
+    },
+    "check_payment_methods": set(),
+    "check_refund_policy": {"{{Order Number}}"},
+    "complaint": set(),
     "contact_customer_service": {
-        "{{Customer Support Phone Number}}",
         "{{Customer Support Hours}}",
-    },
-    "contact_human_agent": {
         "{{Customer Support Phone Number}}",
-        "{{Customer Support Hours}}",
+        "{{Website URL}}",
     },
-    "payment_issue": {
-        "{{Customer Support Phone Number}}",
-        "{{Customer Support Hours}}",
+    "contact_human_agent": set(),
+    "create_account": {"{{Account Category}}", "{{Account Type}}"},
+    "delete_account": {"{{Account Category}}", "{{Account Type}}"},
+    "delivery_options": {
+        "{{Date Range}}",
+        "{{Delivery City}}",
+        "{{Delivery Country}}",
+        "{{Store Location}}",
     },
+    "delivery_period": {"{{Order Number}}", "{{Tracking Number}}"},
+    "edit_account": {
+        "{{Account Category}}",
+        "{{Account Type}}",
+        "{{Online Company Portal Info}}",
+    },
+    "get_invoice": {
+        "{{Client Last Name}}",
+        "{{Invoice Number}}",
+        "{{Person Name}}",
+        "{{Salutation}}",
+    },
+    "get_refund": {"{{Refund Amount}}"},
+    "newsletter_subscription": set(),
+    "payment_issue": set(),
+    "place_order": set(),
+    "recover_password": {"{{Forgot Password}}", "{{Login Page URL}}"},
+    "registration_problems": set(),
+    "review": set(),
+    "set_up_shipping_address": set(),
+    "switch_account": {
+        "{{Account Category}}",
+        "{{Account Change}}",
+        "{{Account Type}}",
+        "{{Profile}}",
+        "{{Settings}}",
+        "{{Upgrade Account}}",
+    },
+    "track_order": {
+        "{{Online Order Interaction}}",
+        "{{Order Number}}",
+        "{{Order Status}}",
+    },
+    "track_refund": {"{{Currency Symbol}}", "{{Refund Amount}}"},
 }
 
-# backwards compat
+INTENT_CORE_PLACEHOLDERS: dict[str, set[str]] = {
+    "cancel_order": {
+        "{{Customer Support Hours}}",
+        "{{Customer Support Phone Number}}",
+        "{{Online Company Portal Info}}",
+        "{{Online Order Interaction}}",
+        "{{Order Number}}",
+        "{{Website URL}}",
+    },
+    "change_order": {"{{Order Number}}"},
+    "change_shipping_address": set(),
+    "check_cancellation_fee": set(),
+    "check_invoice": {
+        "{{Client Last Name}}",
+        "{{Invoice Number}}",
+        "{{Salutation}}",
+    },
+    "check_payment_methods": set(),
+    "check_refund_policy": set(),
+    "complaint": set(),
+    "contact_customer_service": {
+        "{{Customer Support Hours}}",
+        "{{Customer Support Phone Number}}",
+        "{{Website URL}}",
+    },
+    "contact_human_agent": set(),
+    "create_account": {"{{Account Type}}"},
+    "delete_account": {"{{Account Type}}"},
+    "delivery_options": {"{{Date Range}}"},
+    "delivery_period": {"{{Order Number}}", "{{Tracking Number}}"},
+    "edit_account": set(),
+    "get_invoice": {"{{Invoice Number}}"},
+    "get_refund": set(),
+    "newsletter_subscription": set(),
+    "payment_issue": set(),
+    "place_order": set(),
+    "recover_password": {"{{Login Page URL}}"},
+    "registration_problems": set(),
+    "review": set(),
+    "set_up_shipping_address": set(),
+    "switch_account": {
+        "{{Account Category}}",
+        "{{Account Change}}",
+        "{{Account Type}}",
+        "{{Profile}}",
+        "{{Settings}}",
+        "{{Upgrade Account}}",
+    },
+    "track_order": {"{{Order Number}}"},
+    "track_refund": {"{{Currency Symbol}}", "{{Refund Amount}}"},
+}
+
 CANON_CANCEL = INTENT_PLACEHOLDERS["cancel_order"]
 CANON_CHANGE = INTENT_PLACEHOLDERS["change_order"]
 
