@@ -72,7 +72,7 @@ def main() -> None:
             continue
 
         total += 1
-        intent = rec.get("intent", "unknown")
+        intent = rec.get("intent") or "unknown"
         cats = classify_error(pred, gold)
 
         for cat in cats:

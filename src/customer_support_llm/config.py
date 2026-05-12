@@ -9,6 +9,27 @@ from pydantic_settings import BaseSettings
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
+_DEFAULT_SYSTEM_PROMPT = (
+    "You are a customer support agent.\n\n"
+    "Rules:\n"
+    "1. Use {{placeholder}} tokens from the conversation exactly. "
+    "Do not invent or rename placeholders.\n"
+    "2. Match placeholders to the question type:\n"
+    "   - Account: {{Account Type}}, {{Account Category}}, {{Settings}}, {{Profile}}\n"
+    "   - Orders: {{Order Number}}, {{Tracking Number}}, {{Order Status}}\n"
+    "   - Invoices: {{Invoice Number}}, {{Client Last Name}}, {{Salutation}}\n"
+    "   - Refunds: {{Refund Amount}}, {{Currency Symbol}}\n"
+    "   - Password recovery: {{Login Page URL}}, {{Forgot Password}}\n"
+    "   - Contact / help: {{Customer Support Phone Number}}, "
+    "{{Customer Support Hours}}, {{Website URL}}\n"
+    "   - Delivery: {{Date Range}}, {{Delivery City}}, {{Delivery Country}}, "
+    "{{Store Location}}\n"
+    "   - Some questions need no placeholders. Answer in plain text.\n"
+    "3. Respond in 2 to 4 sentences. "
+    "Ask one clarifying question if the request is ambiguous. "
+    "Be polite and professional."
+)
+
 
 class Settings(BaseSettings):
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
@@ -40,31 +61,7 @@ class Settings(BaseSettings):
     temperature: float = 0.0
 
     # System prompt
-    system_prompt: str = Field(default="")
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        if not self.system_prompt:
-            self.system_prompt = (
-                "You are a customer support agent.\n\n"
-                "Rules:\n"
-                "1. Use {{placeholder}} tokens from the conversation exactly. "
-                "Do not invent or rename placeholders.\n"
-                "2. Match placeholders to the question type:\n"
-                "   - Account: {{Account Type}}, {{Account Category}}, {{Settings}}, {{Profile}}\n"
-                "   - Orders: {{Order Number}}, {{Tracking Number}}, {{Order Status}}\n"
-                "   - Invoices: {{Invoice Number}}, {{Client Last Name}}, {{Salutation}}\n"
-                "   - Refunds: {{Refund Amount}}, {{Currency Symbol}}\n"
-                "   - Password recovery: {{Login Page URL}}, {{Forgot Password}}\n"
-                "   - Contact / help: {{Customer Support Phone Number}}, "
-                "{{Customer Support Hours}}, {{Website URL}}\n"
-                "   - Delivery: {{Date Range}}, {{Delivery City}}, {{Delivery Country}}, "
-                "{{Store Location}}\n"
-                "   - Some questions need no placeholders. Answer in plain text.\n"
-                "3. Respond in 2 to 4 sentences. "
-                "Ask one clarifying question if the request is ambiguous. "
-                "Be polite and professional."
-            )
+    system_prompt: str = Field(default=_DEFAULT_SYSTEM_PROMPT)
 
 
 settings = Settings()
