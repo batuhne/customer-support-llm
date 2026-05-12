@@ -8,9 +8,14 @@ class TestSettings:
         assert settings.lora_alpha == 32
         assert settings.temperature == 0.0
 
-    def test_system_prompt_has_date(self):
-        assert "Today Date:" in settings.system_prompt
-        assert "customer support" in settings.system_prompt
+    def test_system_prompt_lists_placeholder_groups(self):
+        prompt = settings.system_prompt
+        assert "customer support" in prompt
+        assert "{{Account Type}}" in prompt
+        assert "{{Order Number}}" in prompt
+        assert "{{Invoice Number}}" in prompt
+        assert "{{Login Page URL}}" in prompt
+        assert "{{Customer Support Phone Number}}" in prompt
 
     def test_paths_exist_as_path_objects(self):
         assert hasattr(settings.data_raw_dir, "exists")

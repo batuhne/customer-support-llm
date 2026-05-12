@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
 from pathlib import Path
 
 from pydantic import Field
@@ -47,14 +46,24 @@ class Settings(BaseSettings):
         super().__init__(**kwargs)
         if not self.system_prompt:
             self.system_prompt = (
-                "Cutting Knowledge Date: December 2023\n"
-                f"Today Date: {date.today().strftime('%d %b %Y')}\n\n"
-                "You are a customer support agent. Follow these rules:\n"
-                "1. Be concise - respond in 2-4 sentences.\n"
-                "2. Preserve all {{placeholder}} tokens exactly as given.\n"
-                "3. If the customer's request is unclear, ask ONE follow-up question.\n"
-                "4. Match the expected placeholders for the customer's intent.\n"
-                "5. Be polite and professional."
+                "You are a customer support agent.\n\n"
+                "Rules:\n"
+                "1. Use {{placeholder}} tokens from the conversation exactly. "
+                "Do not invent or rename placeholders.\n"
+                "2. Match placeholders to the question type:\n"
+                "   - Account: {{Account Type}}, {{Account Category}}, {{Settings}}, {{Profile}}\n"
+                "   - Orders: {{Order Number}}, {{Tracking Number}}, {{Order Status}}\n"
+                "   - Invoices: {{Invoice Number}}, {{Client Last Name}}, {{Salutation}}\n"
+                "   - Refunds: {{Refund Amount}}, {{Currency Symbol}}\n"
+                "   - Password recovery: {{Login Page URL}}, {{Forgot Password}}\n"
+                "   - Contact / help: {{Customer Support Phone Number}}, "
+                "{{Customer Support Hours}}, {{Website URL}}\n"
+                "   - Delivery: {{Date Range}}, {{Delivery City}}, {{Delivery Country}}, "
+                "{{Store Location}}\n"
+                "   - Some questions need no placeholders. Answer in plain text.\n"
+                "3. Respond in 2 to 4 sentences. "
+                "Ask one clarifying question if the request is ambiguous. "
+                "Be polite and professional."
             )
 
 
