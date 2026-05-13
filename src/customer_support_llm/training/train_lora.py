@@ -1,10 +1,4 @@
-"""LoRA fine-tuning launcher for MLX.
-
-Usage:
-  python -m customer_support_llm.training.train_lora \\
-    --model meta-llama/Llama-3.2-3B-Instruct \\
-    --data data/processed
-"""
+"""LoRA fine-tuning launcher for MLX."""
 
 from __future__ import annotations
 
@@ -113,7 +107,10 @@ def main() -> None:
     try:
         subprocess.run(cmd, check=True)
     except subprocess.CalledProcessError as e:
-        raise SystemExit(f"mlx_lm lora failed (exit {e.returncode})") from e
+        raise SystemExit(
+            f"mlx_lm lora failed (exit {e.returncode}). "
+            f"Command: {' '.join(cmd)}"
+        ) from e
     log.info("Adapters saved to %s", ns.adapter_path)
 
 

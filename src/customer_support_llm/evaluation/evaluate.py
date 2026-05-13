@@ -1,7 +1,4 @@
-"""Evaluate predictions against gold references.
-
-Metrics: Exact Match, ROUGE-L, SacreBLEU, BERTScore, Placeholder preservation.
-"""
+"""Evaluate predictions against gold references."""
 
 from __future__ import annotations
 

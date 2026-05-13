@@ -1,11 +1,4 @@
-"""Constrain model output placeholders based on intent.
-
-INTENT_PLACEHOLDERS (>=15% frequency in gold) is the allowed set per intent;
-anything not in it is stripped. INTENT_CORE_PLACEHOLDERS (>=35% frequency) is
-the injection set; if missing from output, it's appended via a footer.
-
-Both dicts are derived from data/raw/bitext.jsonl (26,872 rows, 27 intents).
-"""
+"""Constrain model output placeholders based on intent."""
 
 from __future__ import annotations
 
@@ -13,127 +6,155 @@ import re
 
 PH_RE = re.compile(r"\{\{[^{}]+\}\}")
 
-INTENT_PLACEHOLDERS: dict[str, set[str]] = {
+INTENT_RULES: dict[str, dict[str, set[str]]] = {
     "cancel_order": {
-        "{{Customer Support Hours}}",
-        "{{Customer Support Phone Number}}",
-        "{{Online Company Portal Info}}",
-        "{{Online Order Interaction}}",
-        "{{Order Number}}",
-        "{{Website URL}}",
+        "allowed": {
+            "{{Customer Support Hours}}",
+            "{{Customer Support Phone Number}}",
+            "{{Online Company Portal Info}}",
+            "{{Online Order Interaction}}",
+            "{{Order Number}}",
+            "{{Website URL}}",
+        },
+        "core": {
+            "{{Customer Support Hours}}",
+            "{{Customer Support Phone Number}}",
+            "{{Online Company Portal Info}}",
+            "{{Online Order Interaction}}",
+            "{{Order Number}}",
+            "{{Website URL}}",
+        },
     },
-    "change_order": {"{{Order Number}}"},
-    "change_shipping_address": set(),
-    "check_cancellation_fee": set(),
+    "change_order": {
+        "allowed": {"{{Order Number}}"},
+        "core": {"{{Order Number}}"},
+    },
+    "change_shipping_address": {"allowed": set(), "core": set()},
+    "check_cancellation_fee": {"allowed": set(), "core": set()},
     "check_invoice": {
-        "{{Client Last Name}}",
-        "{{Invoice Number}}",
-        "{{Salutation}}",
+        "allowed": {
+            "{{Client Last Name}}",
+            "{{Invoice Number}}",
+            "{{Salutation}}",
+        },
+        "core": {
+            "{{Client Last Name}}",
+            "{{Invoice Number}}",
+            "{{Salutation}}",
+        },
     },
-    "check_payment_methods": set(),
-    "check_refund_policy": {"{{Order Number}}"},
-    "complaint": set(),
+    "check_payment_methods": {"allowed": set(), "core": set()},
+    "check_refund_policy": {
+        "allowed": {"{{Order Number}}"},
+        "core": set(),
+    },
+    "complaint": {"allowed": set(), "core": set()},
     "contact_customer_service": {
-        "{{Customer Support Hours}}",
-        "{{Customer Support Phone Number}}",
-        "{{Website URL}}",
+        "allowed": {
+            "{{Customer Support Hours}}",
+            "{{Customer Support Phone Number}}",
+            "{{Website URL}}",
+        },
+        "core": {
+            "{{Customer Support Hours}}",
+            "{{Customer Support Phone Number}}",
+            "{{Website URL}}",
+        },
     },
-    "contact_human_agent": set(),
-    "create_account": {"{{Account Category}}", "{{Account Type}}"},
-    "delete_account": {"{{Account Category}}", "{{Account Type}}"},
+    "contact_human_agent": {"allowed": set(), "core": set()},
+    "create_account": {
+        "allowed": {"{{Account Category}}", "{{Account Type}}"},
+        "core": {"{{Account Type}}"},
+    },
+    "delete_account": {
+        "allowed": {"{{Account Category}}", "{{Account Type}}"},
+        "core": {"{{Account Type}}"},
+    },
     "delivery_options": {
-        "{{Date Range}}",
-        "{{Delivery City}}",
-        "{{Delivery Country}}",
-        "{{Store Location}}",
+        "allowed": {
+            "{{Date Range}}",
+            "{{Delivery City}}",
+            "{{Delivery Country}}",
+            "{{Store Location}}",
+        },
+        "core": {"{{Date Range}}"},
     },
-    "delivery_period": {"{{Order Number}}", "{{Tracking Number}}"},
+    "delivery_period": {
+        "allowed": {"{{Order Number}}", "{{Tracking Number}}"},
+        "core": {"{{Order Number}}", "{{Tracking Number}}"},
+    },
     "edit_account": {
-        "{{Account Category}}",
-        "{{Account Type}}",
-        "{{Online Company Portal Info}}",
+        "allowed": {
+            "{{Account Category}}",
+            "{{Account Type}}",
+            "{{Online Company Portal Info}}",
+        },
+        "core": set(),
     },
     "get_invoice": {
-        "{{Client Last Name}}",
-        "{{Invoice Number}}",
-        "{{Person Name}}",
-        "{{Salutation}}",
+        "allowed": {
+            "{{Client Last Name}}",
+            "{{Invoice Number}}",
+            "{{Person Name}}",
+            "{{Salutation}}",
+        },
+        "core": {"{{Invoice Number}}"},
     },
-    "get_refund": {"{{Refund Amount}}"},
-    "newsletter_subscription": set(),
-    "payment_issue": set(),
-    "place_order": set(),
-    "recover_password": {"{{Forgot Password}}", "{{Login Page URL}}"},
-    "registration_problems": set(),
-    "review": set(),
-    "set_up_shipping_address": set(),
+    "get_refund": {
+        "allowed": {"{{Refund Amount}}"},
+        "core": set(),
+    },
+    "newsletter_subscription": {"allowed": set(), "core": set()},
+    "payment_issue": {"allowed": set(), "core": set()},
+    "place_order": {"allowed": set(), "core": set()},
+    "recover_password": {
+        "allowed": {"{{Forgot Password}}", "{{Login Page URL}}"},
+        "core": {"{{Login Page URL}}"},
+    },
+    "registration_problems": {"allowed": set(), "core": set()},
+    "review": {"allowed": set(), "core": set()},
+    "set_up_shipping_address": {"allowed": set(), "core": set()},
     "switch_account": {
-        "{{Account Category}}",
-        "{{Account Change}}",
-        "{{Account Type}}",
-        "{{Profile}}",
-        "{{Settings}}",
-        "{{Upgrade Account}}",
+        "allowed": {
+            "{{Account Category}}",
+            "{{Account Change}}",
+            "{{Account Type}}",
+            "{{Profile}}",
+            "{{Settings}}",
+            "{{Upgrade Account}}",
+        },
+        "core": {
+            "{{Account Category}}",
+            "{{Account Change}}",
+            "{{Account Type}}",
+            "{{Profile}}",
+            "{{Settings}}",
+            "{{Upgrade Account}}",
+        },
     },
     "track_order": {
-        "{{Online Order Interaction}}",
-        "{{Order Number}}",
-        "{{Order Status}}",
+        "allowed": {
+            "{{Online Order Interaction}}",
+            "{{Order Number}}",
+            "{{Order Status}}",
+        },
+        "core": {"{{Order Number}}"},
     },
-    "track_refund": {"{{Currency Symbol}}", "{{Refund Amount}}"},
+    "track_refund": {
+        "allowed": {"{{Currency Symbol}}", "{{Refund Amount}}"},
+        "core": {"{{Currency Symbol}}", "{{Refund Amount}}"},
+    },
 }
 
-INTENT_CORE_PLACEHOLDERS: dict[str, set[str]] = {
-    "cancel_order": {
-        "{{Customer Support Hours}}",
-        "{{Customer Support Phone Number}}",
-        "{{Online Company Portal Info}}",
-        "{{Online Order Interaction}}",
-        "{{Order Number}}",
-        "{{Website URL}}",
-    },
-    "change_order": {"{{Order Number}}"},
-    "change_shipping_address": set(),
-    "check_cancellation_fee": set(),
-    "check_invoice": {
-        "{{Client Last Name}}",
-        "{{Invoice Number}}",
-        "{{Salutation}}",
-    },
-    "check_payment_methods": set(),
-    "check_refund_policy": set(),
-    "complaint": set(),
-    "contact_customer_service": {
-        "{{Customer Support Hours}}",
-        "{{Customer Support Phone Number}}",
-        "{{Website URL}}",
-    },
-    "contact_human_agent": set(),
-    "create_account": {"{{Account Type}}"},
-    "delete_account": {"{{Account Type}}"},
-    "delivery_options": {"{{Date Range}}"},
-    "delivery_period": {"{{Order Number}}", "{{Tracking Number}}"},
-    "edit_account": set(),
-    "get_invoice": {"{{Invoice Number}}"},
-    "get_refund": set(),
-    "newsletter_subscription": set(),
-    "payment_issue": set(),
-    "place_order": set(),
-    "recover_password": {"{{Login Page URL}}"},
-    "registration_problems": set(),
-    "review": set(),
-    "set_up_shipping_address": set(),
-    "switch_account": {
-        "{{Account Category}}",
-        "{{Account Change}}",
-        "{{Account Type}}",
-        "{{Profile}}",
-        "{{Settings}}",
-        "{{Upgrade Account}}",
-    },
-    "track_order": {"{{Order Number}}"},
-    "track_refund": {"{{Currency Symbol}}", "{{Refund Amount}}"},
-}
+for _intent, _rule in INTENT_RULES.items():
+    if not _rule["core"] <= _rule["allowed"]:
+        raise ValueError(
+            f"INTENT_RULES[{_intent!r}]: core {_rule['core'] - _rule['allowed']} "
+            f"is not a subset of allowed"
+        )
+
+INTENT_PLACEHOLDERS: dict[str, set[str]] = {k: v["allowed"] for k, v in INTENT_RULES.items()}
+INTENT_CORE_PLACEHOLDERS: dict[str, set[str]] = {k: v["core"] for k, v in INTENT_RULES.items()}
 
 CANON_CANCEL = INTENT_PLACEHOLDERS["cancel_order"]
 CANON_CHANGE = INTENT_PLACEHOLDERS["change_order"]
@@ -200,12 +221,10 @@ def _append_missing_footer(text: str, missing: set[str]) -> str:
     remaining = set(missing)
     parts: list[str] = []
 
-    # Order Number reads better up front when present.
     if "{{Order Number}}" in remaining:
         parts.append(FOOTER_FRAGMENTS["{{Order Number}}"])
         remaining.discard("{{Order Number}}")
 
-    # Combine hours+phone into one natural phrase when both are missing.
     if (
         "{{Customer Support Phone Number}}" in remaining
         and "{{Customer Support Hours}}" in remaining
@@ -226,13 +245,13 @@ def constrain_by_intent(pred: str, user: str, intent: str | None) -> str:
         return pred
 
     norm = (intent or "").strip().lower()
-    expected = INTENT_PLACEHOLDERS.get(norm)
-    if expected is None:
+    rule = INTENT_RULES.get(norm)
+    if rule is None:
         return pred
 
-    txt = strip_unexpected_placeholders(pred, expected)
+    txt = strip_unexpected_placeholders(pred, rule["allowed"])
 
-    core = INTENT_CORE_PLACEHOLDERS.get(norm, set())
+    core = rule["core"]
     if not core:
         return txt
     missing = core - extract_placeholders(txt)

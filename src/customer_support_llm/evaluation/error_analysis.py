@@ -12,7 +12,6 @@ from customer_support_llm.evaluation.placeholders import extract_placeholders
 
 log = logging.getLogger(__name__)
 
-# Heuristic thresholds for error classification.
 MIN_LEN_RATIO = 0.3
 MAX_LEN_RATIO = 3.0
 MIN_WORD_OVERLAP_RATIO = 0.2

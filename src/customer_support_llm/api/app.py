@@ -137,9 +137,7 @@ def _stream_response(model, tokenizer, prompt: str, req: ChatRequest, user_text:
             sampler=make_sampler(temp=req.temperature),
         )
         text = constrain_by_intent(text, user_text, req.intent)
-        # Postprocessing needs the full text to strip and inject placeholders,
-        # so real token streaming via stream_generate would bypass it. We
-        # generate fully, then chunk for SSE presentation only.
+        # Postprocessing needs the full text, so we generate then chunk for SSE.
         words = text.split(" ")
         for i, word in enumerate(words):
             token = word if i == 0 else " " + word
