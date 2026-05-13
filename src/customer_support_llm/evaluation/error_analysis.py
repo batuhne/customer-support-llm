@@ -12,6 +12,11 @@ from customer_support_llm.evaluation.placeholders import extract_placeholders
 
 log = logging.getLogger(__name__)
 
+# Heuristic thresholds for error classification.
+MIN_LEN_RATIO = 0.3
+MAX_LEN_RATIO = 3.0
+MIN_WORD_OVERLAP_RATIO = 0.2
+
 
 def iter_jsonl(path: str):
     with open(path, encoding="utf-8") as f:
@@ -37,15 +42,15 @@ def classify_error(pred: str, gold: str) -> list[str]:
     pred_lower = pred.strip().lower()
     gold_lower = gold.strip().lower()
 
-    if len(pred_lower) < len(gold_lower) * 0.3:
+    if len(pred_lower) < len(gold_lower) * MIN_LEN_RATIO:
         errors.append("too_short")
-    elif len(pred_lower) > len(gold_lower) * 3.0:
+    elif len(pred_lower) > len(gold_lower) * MAX_LEN_RATIO:
         errors.append("too_long")
 
     gold_words = set(gold_lower.split())
     pred_words = set(pred_lower.split())
     overlap = gold_words & pred_words
-    if gold_words and len(overlap) / len(gold_words) < 0.2:
+    if gold_words and len(overlap) / len(gold_words) < MIN_WORD_OVERLAP_RATIO:
         errors.append("off_topic")
 
     if pred.startswith("[ERROR]"):

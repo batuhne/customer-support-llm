@@ -10,6 +10,7 @@ import json
 import logging
 import os
 from datetime import date
+from functools import cache
 
 import evaluate as hf_evaluate
 
@@ -19,10 +20,20 @@ from customer_support_llm.evaluation.placeholders import same_placeholders
 log = logging.getLogger(__name__)
 
 
+@cache
+def _load_metric(name: str):
+    return hf_evaluate.load(name)
+
+
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Evaluate predictions")
     p.add_argument("--pred", default=str(settings.reports_json_dir / "predictions.jsonl"))
     p.add_argument("--out-json", default=None)
+    p.add_argument(
+        "--tag",
+        default=None,
+        help="Label for the output metrics filename. Defaults to 'preds'.",
+    )
     return p.parse_args()
 
 
@@ -59,8 +70,8 @@ def load_predictions_with_meta(path: str) -> list[dict]:
 
 
 def compute_metrics(preds: list[str], refs: list[str]) -> dict:
-    rouge = hf_evaluate.load("rouge")
-    sacrebleu = hf_evaluate.load("sacrebleu")
+    rouge = _load_metric("rouge")
+    sacrebleu = _load_metric("sacrebleu")
 
     rouge_out = rouge.compute(predictions=preds, references=refs)
     sb_out = sacrebleu.compute(predictions=preds, references=[[r] for r in refs])
@@ -76,7 +87,7 @@ def compute_metrics(preds: list[str], refs: list[str]) -> dict:
 
     # BERTScore (may be slow on first run - downloads model)
     try:
-        bertscore = hf_evaluate.load("bertscore")
+        bertscore = _load_metric("bertscore")
         bs_out = bertscore.compute(predictions=preds, references=refs, lang="en")
         metrics["bertscore_f1"] = sum(bs_out["f1"]) / len(bs_out["f1"])
     except Exception as e:
@@ -95,7 +106,7 @@ def per_intent_metrics(path: str) -> dict[str, dict]:
     """Compute ROUGE-L and placeholder score per intent."""
     from collections import defaultdict
 
-    rouge = hf_evaluate.load("rouge")
+    rouge = _load_metric("rouge")
 
     buckets: dict[str, dict[str, list]] = defaultdict(lambda: {"preds": [], "refs": []})
     for rec in load_predictions_with_meta(path):
@@ -128,13 +139,7 @@ def main() -> None:
     intent_breakdown = per_intent_metrics(ns.pred)
     metrics["per_intent"] = intent_breakdown
 
-    tag = "preds"
-    base = os.path.basename(ns.pred)
-    if "val" in base:
-        tag = "val"
-    elif "test" in base:
-        tag = "test"
-
+    tag = ns.tag or "preds"
     out_path = ns.out_json or str(settings.reports_json_dir / f"metrics_{tag}_{date.today()}.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2, ensure_ascii=False)
