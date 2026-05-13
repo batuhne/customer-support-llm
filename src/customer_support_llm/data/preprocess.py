@@ -60,7 +60,7 @@ def load_rows_from_local(path: str) -> list[Example]:
 
 
 def load_rows_from_hf(dataset_id: str, use_auth_token: bool) -> list[Example]:
-    ds = load_dataset(dataset_id, split="train", use_auth_token=use_auth_token)
+    ds = load_dataset(dataset_id, split="train", token=use_auth_token)
     rows: list[Example] = []
     for rec in ds:
         q = (rec.get("instruction") or "").strip()
@@ -201,7 +201,7 @@ def main() -> None:
     try:
         tokenizer = AutoTokenizer.from_pretrained(
             tok_id,
-            use_auth_token=args.use_auth_token or None,
+            token=args.use_auth_token or None,
         )
     except Exception as e:
         log.warning("Failed to load tokenizer '%s': %s -- continuing without it", tok_id, e)

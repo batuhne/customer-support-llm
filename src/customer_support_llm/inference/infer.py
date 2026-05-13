@@ -81,6 +81,7 @@ def main() -> None:
 
     log.info("Loading model %s with adapter %s", ns.model, ns.adapter)
     model, tokenizer = load(ns.model, adapter_path=ns.adapter)
+    sampler = make_sampler(temp=ns.temp)
 
     written = 0
     with open(ns.out, "w", encoding="utf-8") as out_f:
@@ -94,7 +95,6 @@ def main() -> None:
             intent = rec.get("intent") or meta.get("intent")
 
             prompt = build_prompt(tokenizer, ns.system, question)
-            sampler = make_sampler(temp=ns.temp)
             pred = generate(
                 model,
                 tokenizer,

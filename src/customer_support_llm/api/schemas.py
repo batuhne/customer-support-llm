@@ -36,7 +36,7 @@ class ChatResponse(BaseModel):
     object: str = "chat.completion"
     model: str = "customer-support-llm"
     choices: list[Choice]
-    usage: Usage = Usage()
+    usage: Usage = Field(default_factory=Usage)
 
 
 class StreamDelta(BaseModel):
