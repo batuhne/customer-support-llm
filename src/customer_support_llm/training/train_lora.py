@@ -37,10 +37,12 @@ def find_latest_checkpoint(adapter_path: str) -> str | None:
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="LoRA fine-tuning via MLX")
     p.add_argument("--model", default=settings.model_id)
-    p.add_argument("--data", default=str(settings.data_processed_dir),
-                   help="Directory containing train.jsonl and valid.jsonl")
-    p.add_argument("--config", default="configs/lora.yaml",
-                   help="YAML config with LoRA parameters")
+    p.add_argument(
+        "--data",
+        default=str(settings.data_processed_dir),
+        help="Directory containing train.jsonl and valid.jsonl",
+    )
+    p.add_argument("--config", default="configs/lora.yaml", help="YAML config with LoRA parameters")
     p.add_argument("--iters", type=int, default=settings.train_iters)
     p.add_argument("--batch-size", type=int, default=settings.batch_size)
     p.add_argument("--learning-rate", type=float, default=settings.learning_rate)
@@ -51,18 +53,23 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--steps-per-eval", type=int, default=100)
     p.add_argument("--steps-per-report", type=int, default=20)
     p.add_argument("--mask-prompt", action="store_true", default=True)
-    p.add_argument("--grad-checkpoint", action="store_true", default=True,
-                   help="Trade compute for memory via gradient checkpointing")
-    p.add_argument("--no-resume", action="store_true",
-                   help="Start fresh even if there are numbered checkpoints in adapter-path")
+    p.add_argument(
+        "--grad-checkpoint",
+        action="store_true",
+        default=True,
+        help="Trade compute for memory via gradient checkpointing",
+    )
+    p.add_argument(
+        "--no-resume",
+        action="store_true",
+        help="Start fresh even if there are numbered checkpoints in adapter-path",
+    )
     return p.parse_args()
 
 
 def validate(ns: argparse.Namespace) -> None:
     if not _dir_has_splits(ns.data):
-        raise FileNotFoundError(
-            f"Data dir must contain train.jsonl and valid.jsonl: {ns.data}"
-        )
+        raise FileNotFoundError(f"Data dir must contain train.jsonl and valid.jsonl: {ns.data}")
     if ns.config and not os.path.isfile(ns.config):
         raise FileNotFoundError(f"Config not found: {ns.config}")
     os.makedirs(ns.adapter_path, exist_ok=True)
@@ -70,19 +77,33 @@ def validate(ns: argparse.Namespace) -> None:
 
 def build_command(ns: argparse.Namespace) -> list[str]:
     cmd = [
-        "python", "-m", "mlx_lm", "lora",
-        "--model", ns.model,
+        "python",
+        "-m",
+        "mlx_lm",
+        "lora",
+        "--model",
+        ns.model,
         "--train",
-        "--data", ns.data,
-        "--iters", str(ns.iters),
-        "--batch-size", str(ns.batch_size),
-        "--learning-rate", str(ns.learning_rate),
-        "--max-seq-length", str(ns.max_seq_length),
-        "--adapter-path", ns.adapter_path,
-        "--grad-accumulation-steps", str(ns.grad_accumulation_steps),
-        "--save-every", str(ns.save_every),
-        "--steps-per-eval", str(ns.steps_per_eval),
-        "--steps-per-report", str(ns.steps_per_report),
+        "--data",
+        ns.data,
+        "--iters",
+        str(ns.iters),
+        "--batch-size",
+        str(ns.batch_size),
+        "--learning-rate",
+        str(ns.learning_rate),
+        "--max-seq-length",
+        str(ns.max_seq_length),
+        "--adapter-path",
+        ns.adapter_path,
+        "--grad-accumulation-steps",
+        str(ns.grad_accumulation_steps),
+        "--save-every",
+        str(ns.save_every),
+        "--steps-per-eval",
+        str(ns.steps_per_eval),
+        "--steps-per-report",
+        str(ns.steps_per_report),
     ]
     if ns.config:
         cmd.extend(["-c", ns.config])
@@ -108,8 +129,7 @@ def main() -> None:
         subprocess.run(cmd, check=True)
     except subprocess.CalledProcessError as e:
         raise SystemExit(
-            f"mlx_lm lora failed (exit {e.returncode}). "
-            f"Command: {' '.join(cmd)}"
+            f"mlx_lm lora failed (exit {e.returncode}). Command: {' '.join(cmd)}"
         ) from e
     log.info("Adapters saved to %s", ns.adapter_path)
 

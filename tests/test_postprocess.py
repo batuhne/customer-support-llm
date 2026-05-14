@@ -162,7 +162,11 @@ class TestConstrainByIntent:
         assert "{{Order Number}}" in result
 
     def test_no_footer_when_all_core_placeholders_present(self):
-        pred = "Cancelling {{Order Number}}. Reach {{Customer Support Hours}} at {{Customer Support Phone Number}}, visit {{Website URL}} via your {{Online Company Portal Info}} and {{Online Order Interaction}}."
+        pred = (
+            "Cancelling {{Order Number}}. Reach {{Customer Support Hours}} at "
+            "{{Customer Support Phone Number}}, visit {{Website URL}} via your "
+            "{{Online Company Portal Info}} and {{Online Order Interaction}}."
+        )
         result = constrain_by_intent(pred, "cancel", "cancel_order")
         assert "If you need help, you can use" not in result
 

@@ -123,7 +123,9 @@ async def chat_completions(req: ChatRequest, request: Request):
     )
 
 
-def _stream_response(model, tokenizer, prompt: str, req: ChatRequest, user_text: str) -> StreamingResponse:
+def _stream_response(
+    model, tokenizer, prompt: str, req: ChatRequest, user_text: str
+) -> StreamingResponse:
     from mlx_lm import generate
     from mlx_lm.sample_utils import make_sampler
 
